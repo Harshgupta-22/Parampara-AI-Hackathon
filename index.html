@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Parampara AI - Co-Creation Studio</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background-color: #fdfaef; color: #4a4a4a; text-align: center; padding: 20px; }
+        .container { max-width: 700px; margin: auto; background: #fff; padding: 30px; border-radius: 10px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+        h1 { color: #d35400; }
+        select, textarea, button { width: 100%; padding: 12px; margin-bottom: 20px; border-radius: 6px; border: 1px solid #ddd; font-size: 16px; box-sizing: border-box; }
+        textarea { height: 80px; }
+        button { background-color: #e67e22; color: white; border: none; cursor: pointer; font-weight: bold; }
+        .output-box { text-align: left; margin-top: 20px; padding: 20px; border: 1px dashed #e67e22; border-radius: 6px; background-color: #fdfaef; }
+        h3 { margin-top: 0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Parampara AI 🎨</h1>
+        <p>Co-Create with India's Master Artisans</p>
+        
+        <select id="artFormSelect">
+            <option value="Bengali Pattachitra">Art Form: Bengali Pattachitra</option>
+            <option value="Rajasthani Miniature">Art Form: Rajasthani Miniature</option>
+            <option value="Kalamkari">Art Form: Kalamkari</option>
+        </select>
+
+        <textarea id="promptInput" placeholder="Describe your vision... e.g., 'A dancing peacock in a moonlit garden'"></textarea>
+        
+        <button id="generateBtn">✨ Generate Design Concept</button>
+        
+        <div id="output" class="output-box" style="display:none;">
+            <h3>Your AI-Generated Design Concept:</h3>
+            <p><strong>Visual Description (for the Artisan):</strong></p>
+            <p id="visualOutput"></p>
+            <p><strong>Product Story:</strong></p>
+            <p id="storyOutput"></p>
+        </div>
+    </div>
+    <script>
+        // JavaScript logic goes here in the next step
+    
+    const generateBtn = document.getElementById('generateBtn');
+    const artFormSelect = document.getElementById('artFormSelect');
+    const promptInput = document.getElementById('promptInput');
+    const outputDiv = document.getElementById('output');
+    const visualOutput = document.getElementById('visualOutput');
+    const storyOutput = document.getElementById('storyOutput');
+
+    // --- PASTE YOUR GOOGLE API KEY HERE ---
+    const API_KEY = 'AIzaSyD_sWxxrvsX9fd0hi30rqJr06qsZ3RCwmk '; 
+    // ------------------------------------
+
+    // CORRECTED API URL an updated model
+    const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent?key=${API_KEY}`;
+
+    const generateConcept = async () => {
+        const artForm = artFormSelect.value;
+        const userPrompt = promptInput.value;
+
+        if (!userPrompt) {
+            alert('Please describe your vision.');
+            return;
+        }
+
+        generateBtn.innerText = 'Generating...';
+        generateBtn.disabled = true;
+
+        const fullPrompt = `You are an AI assistant for an artisan. The artisan's craft is ${artForm}. The customer's vision is: "${userPrompt}".
+
+        Your task is to generate two distinct things based on this, in a JSON format:
+        1.  "visual_prompt": A highly detailed, vivid, and artistic description of the artwork. This description will be used by the artisan as a creative guide. Describe the colors, the style, the composition, and the mood.
+        2.  "story": A short, poetic story (2-3 sentences) for the product that the customer can connect with.
+
+        Provide only the JSON object in your response.`;
+
+        try {
+            const response = await fetch(API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ contents: [{ parts: [{ text: fullPrompt }] }] })
+            });
+
+            if (!response.ok) {
+                const errorData = await response.text(); // Get raw text for debugging
+                throw new Error(`API Error: ${response.status} ${response.statusText}. Details: ${errorData}`);
+            }
+
+            const data = await response.json();
+            let responseText = data.candidates[0].content.parts[0].text;
+            
+            responseText = responseText.replace(/```json/g, '').replace(/```/g, '').trim();
+            const responseObject = JSON.parse(responseText);
+
+            // This is the new, corrected line
+            visualOutput.innerText = JSON.stringify(responseObject.visual_prompt, null, 2);  
+            storyOutput.innerText = JSON.stringify(responseObject.story, null, 2);
+            outputDiv.style.display = 'block';
+
+        } catch (error) {
+            console.error('Error:', error);
+            alert(`An error occurred. Please check the console and your API key. Error: ${error.message}`);
+        } finally {
+            generateBtn.innerText = '✨ Generate Design Concept';
+            generateBtn.disabled = false;
+        }
+    };
+
+    generateBtn.addEventListener('click', generateConcept);
+    </script>
+</body>
+</html>
+<!--AIzaSyD_sWxxrvsX9fd0hi30rqJr06qsZ3RCwmk 
